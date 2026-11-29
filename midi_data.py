@@ -309,11 +309,14 @@ class LoadedMidiData:
                 track_name = MidiDataUtil.get_unique_name(track.name, tracks)
                 notes_pitches_set = {note.pitch for note in track.notes}
                 note_pitches_ordered = sorted(notes_pitches_set)
-                self.notes_list_dict[track_name] = [(PitchUtils.note_id_from_pitch(pitch),
-                                                     PitchUtils.note_display_from_pitch(pitch, self.middle_c_id),
-                                                     PitchUtils.note_description_from_pitch(pitch, self.middle_c_id),
-                                                     pitch)
-                                                    for pitch in note_pitches_ordered]
+                note_name_overrides = self.get_note_name_overrides(context=context, scene=scene)
+                self.notes_list_dict[track_name] = [
+                    (PitchUtils.note_id_from_pitch(pitch),
+                     self.get_displayed_note_label(pitch, self.middle_c_id, note_name_overrides),
+                     self.get_displayed_note_label(pitch, self.middle_c_id, note_name_overrides) +
+                     " (MIDI " + str(pitch) + ")",
+                     pitch)
+                    for pitch in note_pitches_ordered]
                 cc_numbers = sorted(
                     {event.controller_type for event in track.events if isinstance(event, ControllerEvent)})
                 self.cc_data_list_dict[track_name] = [(str(cc_number),
@@ -340,6 +343,36 @@ class LoadedMidiData:
         self.track_list = [(x, __displayed_track_name(existing_track_name_overrides, x), x, tracks.index(x)) for x in
                            tracks]
         self.track_list.sort(key=lambda x: x[1].lower())
+
+        # Keep editable note-name entries for every distinct pitch in the MIDI file.
+        midi_note_properties = self.get_midi_data_property(context=context, scene=scene).midi_note_name_properties
+        existing_note_name_overrides = {item.note_pitch: item.displayed_note_name for item in midi_note_properties}
+        if reload_names_from_file:
+            midi_note_properties.clear()
+        all_pitches = sorted({note.pitch for track in self.midi_data.tracks for note in track.notes})
+        existing_pitches = {item.note_pitch for item in midi_note_properties}
+        for pitch in all_pitches:
+            if pitch not in existing_pitches:
+                note_property = midi_note_properties.add()
+                note_property.note_pitch = pitch
+                note_property.midi_data_type = self.midi_data_type
+                if pitch in existing_note_name_overrides:
+                    note_property.displayed_note_name = existing_note_name_overrides[pitch]
+
+    def get_note_name_overrides(self, context=None, scene=None):
+        midi_property = self.get_midi_data_property(context=context, scene=scene)
+        return {item.note_pitch: item.displayed_note_name.strip()
+                for item in midi_property.midi_note_name_properties
+                if item.displayed_note_name.strip()}
+
+    def get_displayed_note_label(self, pitch: int, middle_c_id: str, overrides=None) -> str:
+        default_name = PitchUtils.note_display_from_pitch(pitch, middle_c_id)
+        overrides = overrides or {}
+        custom_name = overrides.get(pitch, "")
+        return default_name + " (" + custom_name + ")" if custom_name else default_name
+
+    def update_note_names(self, context):
+        self.__create_track_list(context=context)
 
     def get_displayed_track_name(self, track_name: str) -> str:
         for track_enum in self.track_list:

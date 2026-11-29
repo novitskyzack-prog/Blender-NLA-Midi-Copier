@@ -458,3 +458,18 @@ class MIDI_TRACK_PROPERTIES_UL_list(bpy.types.UIList):
         elif self.layout_type == 'GRID':
             layout.alignment = 'CENTER'
             layout.label(text="", icon='OUTLINER_DATA_GP_LAYER')
+
+
+# noinspection PyPep8Naming
+class MIDI_NOTE_NAME_PROPERTIES_UL_list(bpy.types.UIList):
+    def draw_item(self, context, layout, data, item, icon, active_data, active_propname):
+        if self.layout_type in {'DEFAULT', 'COMPACT'}:
+            note_name = PitchUtils.note_display_from_pitch(
+                item.note_pitch, midi_data.get_midi_data(item.midi_data_type, context).middle_c_id)
+            text = note_name
+            if len(item.displayed_note_name.strip()) > 0:
+                text = text + " (" + item.displayed_note_name + ")"
+            layout.label(text=text, translate=False, icon='EVENT_N')
+        elif self.layout_type == 'GRID':
+            layout.alignment = 'CENTER'
+            layout.label(text="", icon='EVENT_N')
