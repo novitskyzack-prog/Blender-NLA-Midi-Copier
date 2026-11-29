@@ -417,6 +417,10 @@ def on_track_name_updated(track_property_group, context):
     midi_data.get_midi_data(track_property_group.midi_data_type, context).update_track_names(context)
 
 
+def on_note_name_updated(note_property_group, context):
+    midi_data.get_midi_data(note_property_group.midi_data_type, context).update_note_names(context)
+
+
 def update_notes_list(midi_property_group, context):
     if get_notes_for_copy_panel(midi_property_group, context):
         # update the note for copying to an instrument in the quick copy tools panel to match
@@ -527,6 +531,15 @@ class MidiTrackProperty(PropertyGroup):
                                          update=on_track_name_updated)
 
 
+class MidiNoteNameProperty(PropertyGroup):
+    midi_data_type: IntProperty(name="MidiDataType")
+    note_pitch: IntProperty(name="MIDI Note", min=0, max=127)
+    note_name: StringProperty(name="Note")
+    displayed_note_name: StringProperty(name=i18n.get_key(i18n.DISPLAYED_NAME),
+                                        description="Custom display name for this MIDI note",
+                                        update=on_note_name_updated)
+
+
 class MidiPropertyBase:
     # defining get= (and not set=) disables editing in the UI
     midi_file: StringProperty(name=i18n.get_key(i18n.MIDI_FILE), description=i18n.get_key(i18n.SELECTED_MIDI_FILE),
@@ -550,6 +563,8 @@ class MidiPropertyBase:
     tempo_settings: PointerProperty(type=TempoPropertyGroup)
     midi_track_properties: CollectionProperty(type=MidiTrackProperty, name=i18n.get_key(i18n.DISPLAYED_TRACK_NAMES))
     midi_track_property_index: IntProperty()
+    midi_note_name_properties: CollectionProperty(type=MidiNoteNameProperty, name="Displayed MIDI Note Names")
+    midi_note_name_property_index: IntProperty()
 
 
 # region Other tools properties
